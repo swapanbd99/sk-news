@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SK News</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#b4241c">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tiro+Bangla:ital@0;1&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* layout idea: newspaper masthead + red breaking-news ticker + single-column article list */
+    --bg:#f6f1e7; --surface:#ffffff; --text:#1c1a16; --text-dim:#6f675b;
+    --border:#e6dfd0; --accent:#b4241c; --accent-ink:#ffffff;
+    --chip:#f1e9d8; --shadow:0 1px 3px rgba(20,15,5,.08);
+    --font-display:'Tiro Bangla', Georgia, serif;
+    --font-body:'Hind Siliguri', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+    --scale:1; --radius:10px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#17150f; --surface:#211e18; --text:#ece6d9; --text-dim:#a39b8a;
+      --border:#352f24; --accent:#ff6a56; --accent-ink:#17150f;
+      --chip:#2b271e; --shadow:0 1px 3px rgba(0,0,0,.4);
+      color-scheme:dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#17150f; --surface:#211e18; --text:#ece6d9; --text-dim:#a39b8a;
+    --border:#352f24; --accent:#ff6a56; --accent-ink:#17150f;
+    --chip:#2b271e; --shadow:0 1px 3px rgba(0,0,0,.4);
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--text); font-family:var(--font-body);
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit; text-decoration:none}
+  button{font-family:inherit; cursor:pointer}
+  .app{display:flex; flex-direction:column; min-height:100%;}
+
+  /* ---- masthead ---- */
+  .masthead{
+    position:sticky; top:0; z-index:40; background:var(--surface);
+    border-bottom:1px solid var(--border);
+  }
+  .masthead-top{
+    display:flex; align-items:center; justify-content:space-between;
+    gap:12px; padding:10px 16px; max-width:860px; margin:0 auto;
+  }
+  .brand{display:flex; align-items:baseline; gap:8px; min-width:0}
+  .brand-mark{
+    font-family:var(--font-display); font-weight:700; font-size:26px; letter-spacing:.2px;
+    white-space:nowrap;
+  }
+  .brand-sub{font-size:10px; letter-spacing:.14em; color:var(--text-dim); text-transform:uppercase; white-space:nowrap}
+  .masthead-tools{display:flex; align-items:center; gap:4px; flex-shrink:0}
+  .icon-btn{
+    width:34px; height:34px; display:flex; align-items:center; justify-content:center;
+    background:none; border:none; border-radius:8px; color:var(--text); font-size:17px;
+  }
+  .icon-btn:hover{background:var(--chip)}
+  .icon-btn.active{color:var(--accent)}
+
+  .searchbar{
+    max-width:860px; margin:0 auto; padding:0 16px 10px; display:none; gap:8px;
+  }
+  .searchbar.open{display:flex}
+  .searchbar input{
+    flex:1; border:1px solid var(--border); background:var(--bg); color:var(--text);
+    border-radius:20px; padding:9px 14px; font-size:14px; font-family:inherit; outline:none;
+  }
+  .searchbar input:focus{border-color:var(--accent)}
+  .searchbar button{background:var(--accent); color:var(--accent-ink); border:none; border-radius:20px; padding:0 16px; font-size:13px; font-weight:600}
+
+  .fontpanel{max-width:860px; margin:0 auto; padding:0 16px 10px; display:none; align-items:center; gap:10px; font-size:13px; color:var(--text-dim)}
+  .fontpanel.open{display:flex}
+  .fontpanel .fs-btn{width:28px; height:28px; border-radius:6px; border:1px solid var(--border); background:var(--surface); color:var(--text); font-size:14px; line-height:1}
+  .fontpanel label{display:flex; align-items:center; gap:6px}
+  .fontpanel input[type=checkbox]{accent-color:var(--accent)}
+
+  /* ---- ticker ---- */
+  .ticker{
+    background:var(--accent); color:var(--accent-ink); display:flex; align-items:stretch;
+    overflow:hidden; font-size:14px;
+  }
+  .ticker-label{
+    flex-shrink:0; display:flex; align-items:center; gap:6px; padding:8px 12px; font-weight:700;
+    background:rgba(0,0,0,.12); white-space:nowrap;
+  }
+  .ticker-dot{width:7px; height:7px; border-radius:50%; background:var(--accent-ink); animation:pulse 1.4s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  .ticker-track-wrap{flex:1; overflow:hidden; position:relative;}
+  .ticker-track{
+    display:flex; gap:40px; white-space:nowrap; width:max-content;
+    animation:scroll-left 90s linear infinite; padding:8px 0;
+  }
+  .ticker-track-wrap:hover .ticker-track{animation-play-state:paused}
+  @keyframes scroll-left{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  .ticker-item{font-weight:500}
+  .ticker-item::after{content:"•"; margin-left:40px; opacity:.6}
+
+  /* ---- tabs ---- */
+  .tabs{
+    display:flex; gap:4px; overflow-x:auto; max-width:860px; margin:0 auto; padding:8px 12px;
+    scrollbar-width:none;
+  }
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{
+    flex-shrink:0; border:none; background:none; color:var(--text-dim); font-family:var(--font-body);
+    font-size:14px; font-weight:600; padding:7px 13px; border-radius:16px; white-space:nowrap;
+  }
+  .tab.active{background:var(--accent); color:var(--accent-ink)}
+  .tab:not(.active):hover{background:var(--chip); color:var(--text)}
+
+  /* ---- content ---- */
+  .content{max-width:860px; margin:0 auto; width:100%; padding:4px 16px 60px; flex:1}
+  .status-banner{
+    font-size:13px; color:var(--text-dim); background:var(--chip); border-radius:8px;
+    padding:8px 12px; margin:8px 0; display:flex; align-items:center; gap:8px;
+  }
+  .status-banner button{background:none;border:none;color:var(--accent);font-weight:600;font-size:13px}
+
+  .info-banner{
+    font-size:13px; line-height:1.6; color:var(--accent-ink); background:var(--accent);
+    border-radius:10px; padding:12px 14px; margin:0 0 14px;
+  }
+  .info-banner b{font-family:var(--font-display)}
+
+  .section-title{
+    font-family:var(--font-display); font-size:15px; font-weight:700; letter-spacing:.02em;
+    text-transform:uppercase; color:var(--text); margin:18px 0 10px; display:flex; align-items:center; gap:8px;
+    border-bottom:2px solid var(--text); padding-bottom:6px;
+  }
+  .section-title .tag{
+    font-family:var(--font-body); font-size:10px; text-transform:none; background:var(--accent);
+    color:var(--accent-ink); padding:2px 7px; border-radius:4px; font-weight:700; letter-spacing:0;
+  }
+
+  .trend-row{display:flex; gap:12px; overflow-x:auto; padding-bottom:10px; margin-bottom:4px; scrollbar-width:none}
+  .trend-row::-webkit-scrollbar{display:none}
+  .trend-card{
+    flex:0 0 240px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:14px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:8px;
+  }
+  .trend-rank{font-family:var(--font-display); font-size:22px; font-weight:700; color:var(--accent)}
+  .trend-card h3{margin:0; font-family:var(--font-display); font-size:16px; line-height:1.35; font-weight:700}
+  .trend-meta{font-size:11.5px; color:var(--text-dim); display:flex; gap:6px; align-items:center}
+
+  .article{
+    display:flex; flex-direction:column; gap:5px; padding:16px 0; border-bottom:1px solid var(--border);
+    position:relative;
+  }
+  .article:last-child{border-bottom:none}
+  .article-meta{display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-dim)}
+  .source-pill{
+    font-weight:700; color:var(--accent); text-transform:none;
+  }
+  .article h3{
+    margin:0; font-family:var(--font-display); font-weight:700; line-height:1.3;
+    font-size:calc(19px * var(--scale)); cursor:pointer;
+  }
+  .article h3:hover{text-decoration:underline; text-decoration-color:var(--accent)}
+  .article p{margin:0; font-size:calc(14px * var(--scale)); color:var(--text-dim); line-height:1.5;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  .article-actions{display:flex; gap:4px; position:absolute; right:0; top:14px}
+  .bk-btn{background:none; border:none; font-size:16px; color:var(--text-dim); padding:4px}
+  .bk-btn.saved{color:var(--accent)}
+
+  .skeleton{padding:16px 0; border-bottom:1px solid var(--border)}
+  .skel-line{height:12px; border-radius:4px; background:var(--chip); margin-bottom:8px; animation:shimmer 1.3s infinite ease-in-out;}
+  @keyframes shimmer{0%,100%{opacity:.6}50%{opacity:1}}
+  .skel-line.w1{width:40%; height:10px}
+  .skel-line.w2{width:85%; height:18px}
+  .skel-line.w3{width:65%}
+
+  .empty{padding:50px 10px; text-align:center; color:var(--text-dim); font-size:14px}
+  .empty .big{font-size:34px; display:block; margin-bottom:10px}
+
+  /* ---- reader ---- */
+  .reader-overlay{
+    position:fixed; inset:0; background:rgba(10,8,4,.5); z-index:100; display:none;
+    align-items:flex-end; justify-content:center;
+  }
+  .reader-overlay.open{display:flex}
+  .reader{
+    background:var(--surface); width:100%; max-width:720px; max-height:88vh; overflow-y:auto;
+    border-radius:16px 16px 0 0; padding:0 0 24px; animation:slide-up .22s ease-out;
+    box-shadow:0 -8px 30px rgba(0,0,0,.25);
+  }
+  @media (min-width:760px){
+    .reader-overlay{align-items:center}
+    .reader{border-radius:16px; max-height:82vh}
+  }
+  @keyframes slide-up{from{transform:translateY(24px); opacity:.4}to{transform:translateY(0); opacity:1}}
+  .reader-head{
+    position:sticky; top:0; background:var(--surface); display:flex; justify-content:space-between;
+    align-items:center; padding:12px 16px; border-bottom:1px solid var(--border); z-index:2;
+  }
+  .reader-head-tools{display:flex; gap:4px; align-items:center}
+  .reader-body{padding:18px 20px 0}
+  .reader-body .cat{font-size:11px; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:.06em}
+  .reader-body h1{
+    font-family:var(--font-display); font-size:calc(25px * var(--scale)); line-height:1.3; margin:8px 0 10px;
+  }
+  .reader-meta{font-size:12.5px; color:var(--text-dim); margin-bottom:14px; display:flex; gap:8px; flex-wrap:wrap}
+  .reader-body p{font-size:calc(16px * var(--scale)); line-height:1.75; color:var(--text); margin:0 0 16px}
+  .reader-cta{
+    display:inline-flex; align-items:center; gap:6px; color:var(--accent);
+    font-weight:700; font-size:13.5px; margin-bottom:6px;
+  }
+  .article-text p{white-space:pre-wrap}
+  .text-skel{margin:4px 0 16px}
+  .text-skel .skel-line{height:14px}
+  .text-skel .skel-line.w2{width:95%}
+  .text-skel .skel-line.w3{width:88%}
+  .read-note{font-size:11.5px; color:var(--text-dim); margin:0 0 14px}
+  .related-box{border-top:1px dashed var(--border); padding-top:14px; margin-top:4px}
+  .related-box h4{font-size:12.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--text-dim); margin:0 0 10px}
+  .related-chip{
+    display:block; font-size:13.5px; padding:9px 0; border-bottom:1px solid var(--border);
+  }
+  .related-chip:last-child{border-bottom:none}
+  .related-chip .rc-src{font-weight:700; color:var(--accent); margin-right:6px}
+
+  .toast{
+    position:fixed; bottom:18px; left:50%; transform:translateX(-50%); z-index:90;
+    background:var(--text); color:var(--bg); padding:10px 16px; border-radius:24px;
+    font-size:13px; display:none; align-items:center; gap:10px; box-shadow:0 4px 18px rgba(0,0,0,.3);
+  }
+  .toast.show{display:flex}
+  .toast button{background:var(--accent); color:var(--accent-ink); border:none; border-radius:16px; padding:5px 12px; font-size:12px; font-weight:700}
+
+  @media(max-width:480px){
+    .brand-mark{font-size:22px}
+    .brand-sub{display:none}
+  }
+  #splash{
+    position:fixed; inset:0; z-index:9999; background:var(--accent);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+    transition:opacity .4s ease, visibility .4s ease;
+  }
+  #splash img{ border-radius:20px; box-shadow:0 8px 24px rgba(0,0,0,.25); }
+  #splash .splash-title{ font-family:var(--font-display); font-size:26px; font-weight:700; color:var(--accent-ink); letter-spacing:.02em; }
+  #splash .splash-credit{ font-family:var(--font-body); font-size:12px; color:var(--accent-ink); opacity:.85; position:absolute; bottom:28px; }
+  #splash.hide{ opacity:0; visibility:hidden; pointer-events:none; }
+</style>
+</head>
+<body>
+<div id="splash">
+  <img src="icon-192.png" alt="SK News" width="96" height="96">
+  <div class="splash-title">এসকে নিউজ</div>
+  <div class="splash-credit">Developed by SK Barman</div>
+</div>
+<div class="app">
+
+  <header class="masthead">
+    <div class="masthead-top">
+      <div class="brand">
+        <span class="brand-mark">এসকে নিউজ</span>
+        <span class="brand-sub">SK News</span>
+      </div>
+      <div class="masthead-tools">
+        <button class="icon-btn" id="btnSearch" title="খুঁজুন" aria-label="খুঁজুন">🔍</button>
+        <button class="icon-btn" id="btnFont" title="ফন্ট আকার" aria-label="ফন্ট আকার">Aa</button>
+        <button class="icon-btn" id="btnTheme" title="থিম" aria-label="থিম">🌙</button>
+      </div>
+    </div>
+    <form class="searchbar" id="searchbar">
+      <input id="searchInput" type="text" placeholder="যেকোনো খবর খুঁজুন…" autocomplete="off">
+      <button type="submit">খুঁজুন</button>
+    </form>
+    <div class="fontpanel" id="fontpanel">
+      <span>লেখার আকার</span>
+      <button type="button" class="fs-btn" id="fsMinus">−</button>
+      <button type="button" class="fs-btn" id="fsPlus">+</button>
+      <label style="margin-left:auto"><input type="checkbox" id="alertToggle"> ব্রেকিং নিউজ অ্যালার্ট</label>
+    </div>
+    <div class="ticker" id="tickerWrap">
+      <div class="ticker-label"><span class="ticker-dot"></span>সর্বশেষ</div>
+      <div class="ticker-track-wrap">
+        <div class="ticker-track" id="tickerTrack">
+          <span class="ticker-item">খবর লোড হচ্ছে…</span>
+        </div>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs"></nav>
+  </header>
+
+  <main class="content" id="content"></main>
+
+  <div class="toast" id="toast">
+    <span id="toastMsg">নতুন খবর এসেছে</span>
+    <button id="toastRefresh">দেখুন</button>
+  </div>
+
+  <div class="reader-overlay" id="readerOverlay">
+    <div class="reader" id="readerPanel"></div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------------- config ---------------- */
+var TABS = [
+  {key:"home", label:"প্রথম পাতা", type:"home"},
+  {key:"trending", label:"ট্রেন্ডিং", type:"google", q:null},
+  {key:"national", label:"জাতীয়", type:"google", q:"বাংলাদেশ জাতীয়"},
+  {key:"world", label:"আন্তর্জাতিক", type:"google", q:"আন্তর্জাতিক"},
+  {key:"sports", label:"খেলা", type:"google", q:"খেলাধুলা ক্রিকেট"},
+  {key:"entertainment", label:"বিনোদন", type:"google", q:"বিনোদন"},
+  {key:"business", label:"অর্থনীতি", type:"google", q:"অর্থনীতি বাণিজ্য"},
+  {key:"tech", label:"প্রযুক্তি", type:"google", q:"প্রযুক্তি"},
+  {key:"adfree", label:"বিজ্ঞাপনমুক্ত ⭐", type:"direct"},
+  {key:"saved", label:"সংরক্ষিত", type:"saved"}
+];
+
+var GOOGLE_TOP = "https://news.google.com/rss?hl=bn&gl=BD&ceid=BD:bn";
+function googleSearchUrl(q){
+  return "https://news.google.com/rss/search?q=" + encodeURIComponent(q) + "&hl=bn&gl=BD&ceid=BD:bn";
+}
+var DIRECT_FEEDS = [
+  {source:"প্রথম আলো", url:"https://www.prothomalo.com/feed"},
+  {source:"বিবিসি বাংলা", url:"https://feeds.bbci.co.uk/bengali/rss.xml"},
+  {source:"জাগো নিউজ ২৪", url:"https://www.jagonews24.com/rss/rss.xml"},
+  {source:"The Daily Star", url:"https://www.thedailystar.net/rss.xml"},
+  {source:"চ্যানেল আই অনলাইন", url:"https://www.channelionline.com/rss.xml"},
+  {source:"রাইজিংবিডি", url:"https://www.risingbd.com/rss.xml"},
+  {source:"নিউজ২৪", url:"https://www.news24bd.tv/rss.xml"},
+  {source:"The Business Standard", url:"https://www.tbsnews.net/rss.xml"},
+  {source:"সংবাদ", url:"https://sangbad.net.bd/rss.xml"},
+  {source:"বাংলাদেশ প্রতিদিন", url:"https://www.bd-pratidin.com/rss.xml", parser:"plain"},
+  {source:"সংবাদ প্রতিদিন", url:"https://www.sangbadpratidin.in/feed/"},
+  {source:"এবিপি লাইভ বাংলা", url:"https://bengali.abplive.com/home/feed"},
+  {source:"BBC World News", url:"https://feeds.bbci.co.uk/news/world/rss.xml"}
+];
+
+var CATEGORY_KEYWORDS = {
+  national: ["জাতীয়", "ঢাকা", "সরকার", "মন্ত্রণালয়", "প্রশাসন"],
+  world: ["আন্তর্জাতিক", "বিশ্ব", "ভারত", "যুক্তরাষ্ট্র", "চীন", "পাকিস্তান", "জাতিসংঘ"],
+  sports: ["খেলা", "ক্রিকেট", "ফুটবল", "টেস্ট", "ম্যাচ", "বিপিএল", "টি-টোয়েন্টি"],
+  entertainment: ["বিনোদন", "চলচ্চিত্র", "নাটক", "গান", "সিনেমা", "অভিনেতা", "অভিনেত্রী", "ওটিটি"],
+  business: ["অর্থনীতি", "বাণিজ্য", "ব্যাংক", "শেয়ারবাজার", "বাজেট", "রপ্তানি", "আমদানি"],
+  tech: ["প্রযুক্তি", "ইন্টারনেট", "স্মার্টফোন", "অ্যাপ", "সফটওয়্যার", "ফেসবুক", "গুগল", "এআই"]
+};
+function categoryMatch(title, tabKey){
+  var kws = CATEGORY_KEYWORDS[tabKey];
+  if(!kws) return false;
+  var t = title;
+  for(var i=0;i<kws.length;i++){ if(t.indexOf(kws[i]) !== -1) return true; }
+  return false;
+}
+
+var READER_PROXY = "https://r.jina.ai/";
+var FETCH_TIMEOUT = 15000;
+var ARTICLE_FETCH_TIMEOUT = 25000;
+var poolPromise = null;
+var poolAt = 0;
+var REFRESH_MS = 3 * 60 * 1000;
+
+/* ---------------- state ---------------- */
+var state = {
+  tab: "home",
+  items: {},            // tabKey -> array of normalized items
+  seenLinks: new Set(),
+  bookmarks: loadJSON("sk_bookmarks", []),
+  fontScale: parseFloat(localStorage.getItem("sk_font") || "1"),
+  theme: localStorage.getItem("sk_theme") || "",
+  lastTopLink: localStorage.getItem("sk_last_top") || ""
+};
+
+function loadJSON(key, fallback){
+  try { var v = JSON.parse(localStorage.getItem(key)); return v || fallback; }
+  catch(e){ return fallback; }
+}
+function saveJSON(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){} }
+
+/* ---------------- utils ---------------- */
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];
+  });
+}
+function decodeEntities(s){
+  var ta = document.createElement("textarea");
+  ta.innerHTML = s;
+  return ta.value;
+}
+function isSafeHttpsLink(url){
+  return typeof url === "string" && url.indexOf("https://") === 0;
+}
+function timeout(promise, ms){
+  return Promise.race([
+    promise,
+    new Promise(function(_, rej){ setTimeout(function(){ rej(new Error("timeout")); }, ms); })
+  ]);
+}
+function relTime(dateStr){
+  if(!dateStr) return "";
+  var d = new Date(dateStr);
+  if(isNaN(d)) return "";
+  var diff = (Date.now() - d.getTime()) / 1000;
+  if(diff < 0) diff = 0;
+  if(diff < 60) return "এইমাত্র";
+  if(diff < 3600) return Math.floor(diff/60) + " মিনিট আগে";
+  if(diff < 86400) return Math.floor(diff/3600) + " ঘণ্টা আগে";
+  if(diff < 172800) return "গতকাল";
+  return Math.floor(diff/86400) + " দিন আগে";
+}
+function linkId(link){ return link.split("?")[0]; }
+
+/* ---------------- fetching ---------------- */
+function fetchRaw(url){
+  return timeout(fetch(READER_PROXY + url, {cache:"no-store"}), FETCH_TIMEOUT).then(function(r){
+    if(!r.ok) throw new Error("status " + r.status);
+    return r.text();
+  });
+}
+
+function parseGenericMarkdown(md, sourceLabel){
+  var body = md.split("Markdown Content:")[1];
+  if(!body) return [];
+  var parts = ("\n" + body).split(/\n### \[/).slice(1);
+  var out = [];
+  parts.forEach(function(chunk){
+    var titleEnd = chunk.indexOf("](");
+    if(titleEnd < 0) return;
+    var title = chunk.slice(0, titleEnd);
+    var linkEnd = chunk.indexOf(")", titleEnd);
+    if(linkEnd < 0) return;
+    var link = chunk.slice(titleEnd + 2, linkEnd);
+    var rest = chunk.slice(linkEnd + 1);
+    rest = rest.replace(/\[https?:\/\/[^\]]+\]\([^)]+\)\s*/, "");
+    var dateMatch = rest.match(/([A-Za-z]{3},\s*\d{1,2}\s+[A-Za-z]{3}\s+\d{4}[^\n]*)\s*$/);
+    var pubDate = "";
+    if(dateMatch){ pubDate = dateMatch[1].trim(); rest = rest.slice(0, dateMatch.index); }
+    var desc = rest.replace(/^\n+|\n+$/g, "").trim();
+    desc = desc.split("\n")[0] || "";
+    desc = desc.replace(/\*\*/g, "").replace(/^\*\s+/, "");
+    title = decodeEntities(title).trim();
+    if(!title || !isSafeHttpsLink(link)) return;
+    out.push({
+      title: title, link: link, desc: decodeEntities(desc),
+      pubDate: pubDate, source: sourceLabel, related: null, direct: true
+    });
+  });
+  return out;
+}
+
+function parseGoogleNewsMarkdown(md){
+  var body = md.split("Markdown Content:")[1];
+  if(!body) return [];
+  var blocks = ("\n" + body).split(/\n### \[/).slice(1);
+  var out = [];
+  blocks.forEach(function(chunk){
+    var titleEnd = chunk.indexOf("](");
+    if(titleEnd < 0) return;
+    var title = chunk.slice(0, titleEnd);
+    var linkEnd = chunk.indexOf(")", titleEnd);
+    if(linkEnd < 0) return;
+    var link = chunk.slice(titleEnd + 2, linkEnd);
+    var rest = chunk.slice(linkEnd + 1);
+    var related = [];
+    var relRe = /\d+\.\s+\[([^\]]+)\]\(([^)]+)\)([^\n\d][^\n]*)?/g;
+    var m;
+    while((m = relRe.exec(rest))){
+      var rTitle = decodeEntities(m[1]).trim();
+      var rLink = m[2];
+      var rSrc = (m[3] || "").trim();
+      if(rTitle && isSafeHttpsLink(rLink)) related.push({title:rTitle, link:rLink, source:rSrc});
+    }
+    title = decodeEntities(title).trim();
+    // Google News titles end with " - SourceName"; split it off for display
+    var src = "";
+    var dashIdx = title.lastIndexOf(" - ");
+    if(dashIdx > 0){ src = title.slice(dashIdx + 3).trim(); title = title.slice(0, dashIdx).trim(); }
+    if(!src && related.length) src = related[0].source;
+    if(!title || !isSafeHttpsLink(link)) return;
+    out.push({
+      title: title, link: link, desc: "", pubDate: "", source: src || "Google News",
+      related: related.filter(function(r){ return linkId(r.link) !== linkId(link); }).slice(0, 6),
+      direct: false
+    });
+  });
+  return out;
+}
+
+var ARTICLE_STOP_MARKERS = [
+  "আরও পড়ুন", "সম্পর্কিত খবর", "আরো পড়ুন", "Related Stories", "Follow Us",
+  "সর্বশেষ খবর", "আরও খবর", "পাঠকের মন্তব্য", "মন্তব্য করুন", "Comments"
+];
+function parseArticleText(md, title){
+  var body = md.split("Markdown Content:")[1];
+  if(!body) return "";
+  // drop leading nav/menu clutter: start from where the article's own heading appears
+  if(title && title.length > 8){
+    var tIdx = body.indexOf(title, 30);
+    if(tIdx > 30 && tIdx < body.length - 20) body = body.slice(tIdx + title.length);
+  }
+  // cut off trailing navigation/related-links clutter
+  for(var i=0;i<ARTICLE_STOP_MARKERS.length;i++){
+    var idx = body.indexOf(ARTICLE_STOP_MARKERS[i]);
+    if(idx > 150) body = body.slice(0, idx);
+  }
+  body = body
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")          // drop images
+    .replace(/\[\]\([^)]*\)/g, "")                 // drop empty/icon links (share buttons etc.)
+    .replace(/\[([^\]]+)\]\(https?:\/\/[^)]*\)/g, "$1") // unwrap links to plain text
+    .replace(/^#{1,6}\s.*$/gm, "")                 // drop heading lines (title already shown)
+    .replace(/^\*\s*_{0,2}.*লেখক.*$/gm, "")
+    .replace(/^https?:\/\/\S+$/gm, "")             // drop bare url lines
+    .replace(/^\*\s*$/gm, "")                       // drop lone bullet markers left behind
+    .replace(/[ \t]+\n/g, "\n")
+    .trim();
+  var paras = body.split(/\n{2,}/).map(function(p){
+    return p.replace(/\*\*/g, "").replace(/^\*\s+/, "").replace(/^_+|_+$/g, "").trim();
+  }).filter(function(p){ return p && p.length > 1; });
+  return paras.join("\n\n");
+}
+
+function parsePlainFeed(md, sourceLabel){
+  var body = md.split("Markdown Content:")[1];
+  if(!body) return [];
+  var re = /(https?:\/\/\S+)\s+([A-Za-z]{3},\s*\d{1,2}\s+[A-Za-z]{3}\s+\d{4}\s+[\d:]+\s*GMT)\s+(https?:\/\/\S+?\.(?:jpg|jpeg|png))\s/g;
+  var matches = [];
+  var m;
+  while((m = re.exec(body))){
+    matches.push({index: m.index, end: re.lastIndex, link: m[1], pubDate: m[2]});
+  }
+  var out = [];
+  for(var i=0; i<matches.length; i++){
+    var start = i === 0 ? 0 : matches[i-1].end;
+    var title = body.slice(start, matches[i].index).trim();
+    if(i === 0) title = title.replace(/^[\s\S]*?RSS Feed\s*/, "").trim();
+    if(title && isSafeHttpsLink(matches[i].link)){
+      out.push({
+        title: decodeEntities(title), link: matches[i].link, desc: "",
+        pubDate: matches[i].pubDate, source: sourceLabel, related: null, direct: true
+      });
+    }
+  }
+  return out;
+}
+
+function dedup(items){
+  var seen = {}; var out = [];
+  items.forEach(function(it){
+    var key = (it.title || "").slice(0, 40);
+    if(seen[key]) return;
+    seen[key] = true; out.push(it);
+  });
+  return out;
+}
+
+function fetchGoogle(query){
+  var url = query ? googleSearchUrl(query) : GOOGLE_TOP;
+  return fetchRaw(url).then(function(md){ return parseGoogleNewsMarkdown(md); });
+}
+function mapLimit(items, limit, fn){
+  var results = new Array(items.length);
+  var i = 0;
+  function next(){
+    if(i >= items.length) return Promise.resolve();
+    var idx = i++;
+    return fn(items[idx], idx).then(function(r){ results[idx] = r; return next(); });
+  }
+  var runners = [];
+  for(var k=0; k<limit; k++) runners.push(next());
+  return Promise.all(runners).then(function(){ return results; });
+}
+
+function fetchDirectAll(){
+  return mapLimit(DIRECT_FEEDS, 4, function(f){
+    return fetchRaw(f.url).then(function(md){
+      return f.parser === "plain" ? parsePlainFeed(md, f.source) : parseGenericMarkdown(md, f.source);
+    }).catch(function(){ return []; });
+  }).then(function(lists){ return [].concat.apply([], lists); });
+}
+
+/* shared pool: avoids firing duplicate concurrent requests for the ticker + home tab */
+function loadPool(force){
+  var fresh = poolPromise && (Date.now() - poolAt) < 60000;
+  if(poolPromise && !force && fresh) return poolPromise;
+  poolAt = Date.now();
+  poolPromise = Promise.all([fetchGoogle(null), fetchDirectAll()]).then(function(r){
+    return dedup(r[0].concat(r[1]));
+  });
+  return poolPromise;
+}
+
+/* ---------------- cache ---------------- */
+function cacheKey(tabKey){ return "sk_cache_" + tabKey; }
+function readCache(tabKey){ return loadJSON(cacheKey(tabKey), null); }
+function writeCache(tabKey, items){ saveJSON(cacheKey(tabKey), {ts: Date.now(), items: items}); }
+
+function loadTab(tabKey, force){
+  var tab = TABS.filter(function(t){ return t.key === tabKey; })[0];
+  if(!tab) return Promise.resolve([]);
+  if(tab.type === "saved") return Promise.resolve(state.bookmarks.slice());
+
+  var cached = readCache(tabKey);
+  if(cached && !force) state.items[tabKey] = cached.items;
+
+  var fetchPromise;
+  if(tab.type === "home"){
+    fetchPromise = loadPool(force);
+  } else if(tab.key === "trending"){
+    fetchPromise = fetchGoogle(null).then(dedup);
+  } else if(tab.type === "direct"){
+    fetchPromise = fetchDirectAll().then(dedup).then(function(items){
+      return items.sort(function(a, b){
+        var ta = Date.parse(a.pubDate) || 0, tb = Date.parse(b.pubDate) || 0;
+        return tb - ta;
+      });
+    });
+  } else {
+    fetchPromise = Promise.all([fetchGoogle(tab.q), fetchDirectAll()]).then(function(r){
+      var direct = r[1].filter(function(it){ return categoryMatch(it.title, tab.key); });
+      return dedup(direct.concat(r[0]));
+    });
+  }
+
+  return fetchPromise.then(function(items){
+    state.items[tabKey] = items;
+    writeCache(tabKey, items);
+    return {items: items, fromCache:false};
+  }).catch(function(err){
+    if(cached) return {items: cached.items, fromCache:true, offline:true};
+    throw err;
+  });
+}
+
+/* ---------------- rendering ---------------- */
+var contentEl = document.getElementById("content");
+var tabsEl = document.getElementById("tabs");
+
+function renderTabs(){
+  tabsEl.innerHTML = "";
+  TABS.forEach(function(t){
+    var b = document.createElement("button");
+    b.className = "tab" + (t.key === state.tab ? " active" : "");
+    b.textContent = t.label;
+    b.addEventListener("click", function(){ switchTab(t.key); });
+    tabsEl.appendChild(b);
+  });
+}
+
+function skeletonHTML(n){
+  var html = "";
+  for(var i=0;i<n;i++){
+    html += '<div class="skeleton"><div class="skel-line w1"></div><div class="skel-line w2"></div><div class="skel-line w3"></div></div>';
+  }
+  return html;
+}
+
+function makeArticleEl(item, idx, opts){
+  opts = opts || {};
+  var art = document.createElement("article");
+  art.className = "article";
+
+  var meta = document.createElement("div");
+  meta.className = "article-meta";
+  var src = document.createElement("span");
+  src.className = "source-pill";
+  src.textContent = item.source || "";
+  meta.appendChild(src);
+  if(item.pubDate){
+    var dot = document.createElement("span"); dot.textContent = "·";
+    var tm = document.createElement("span"); tm.textContent = relTime(item.pubDate);
+    meta.appendChild(dot); meta.appendChild(tm);
+  }
+  art.appendChild(meta);
+
+  var h3 = document.createElement("h3");
+  h3.textContent = item.title;
+  h3.addEventListener("click", function(){ openReader(item); });
+  art.appendChild(h3);
+
+  if(item.desc){
+    var p = document.createElement("p");
+    p.textContent = item.desc;
+    art.appendChild(p);
+  }
+
+  var actions = document.createElement("div");
+  actions.className = "article-actions";
+  var bk = document.createElement("button");
+  bk.className = "bk-btn" + (isBookmarked(item) ? " saved" : "");
+  bk.textContent = isBookmarked(item) ? "★" : "☆";
+  bk.title = "সংরক্ষণ করুন";
+  bk.addEventListener("click", function(e){
+    e.stopPropagation();
+    toggleBookmark(item);
+    bk.classList.toggle("saved");
+    bk.textContent = isBookmarked(item) ? "★" : "☆";
+  });
+  actions.appendChild(bk);
+  art.appendChild(actions);
+
+  return art;
+}
+
+function renderHome(items){
+  contentEl.innerHTML = "";
+  if(!items || !items.length){ contentEl.innerHTML = emptyHTML(); return; }
+
+  var trending = items.slice(0, 8);
+  var rest = items.slice(8);
+
+  var tTitle = document.createElement("div");
+  tTitle.className = "section-title";
+  tTitle.innerHTML = '🔥 ট্রেন্ডিং <span class="tag">এখন সবচেয়ে বেশি আলোচিত</span>';
+  contentEl.appendChild(tTitle);
+
+  var row = document.createElement("div");
+  row.className = "trend-row";
+  trending.forEach(function(item, i){
+    var card = document.createElement("div");
+    card.className = "trend-card";
+    var rank = document.createElement("div");
+    rank.className = "trend-rank";
+    rank.textContent = "0" + (i + 1 > 9 ? (i+1) : (i+1));
+    card.appendChild(rank);
+    var h3 = document.createElement("h3");
+    h3.textContent = item.title;
+    h3.style.cursor = "pointer";
+    h3.addEventListener("click", function(){ openReader(item); });
+    card.appendChild(h3);
+    var meta = document.createElement("div");
+    meta.className = "trend-meta";
+    meta.innerHTML = '<span class="source-pill" style="color:var(--accent);font-weight:700"></span>';
+    meta.querySelector(".source-pill").textContent = item.source || "";
+    card.appendChild(meta);
+    row.appendChild(card);
+  });
+  contentEl.appendChild(row);
+
+  var lTitle = document.createElement("div");
+  lTitle.className = "section-title";
+  lTitle.textContent = "সব খবর";
+  contentEl.appendChild(lTitle);
+
+  rest.forEach(function(item, i){ contentEl.appendChild(makeArticleEl(item, i)); });
+}
+
+function renderList(items, bannerText){
+  contentEl.innerHTML = "";
+  if(bannerText){
+    var info = document.createElement("div");
+    info.className = "info-banner";
+    info.textContent = bannerText;
+    contentEl.appendChild(info);
+  }
+  if(!items || !items.length){ contentEl.insertAdjacentHTML("beforeend", emptyHTML()); return; }
+  items.forEach(function(item, i){ contentEl.appendChild(makeArticleEl(item, i)); });
+}
+
+var ADFREE_NOTE = "⭐ এই বিভাগের সব খবর ১৩টি নির্বাচিত পত্রিকা/চ্যানেল থেকে — কোনো বিজ্ঞাপন, পপ-আপ বা বাড়তি লিঙ্ক ছাড়া, পুরো খবরটি এই অ্যাপেই পড়া যাবে।";
+
+function emptyHTML(){
+  return '<div class="empty"><span class="big">📭</span>কোনো খবর পাওয়া যায়নি।<br>একটু পরে আবার চেষ্টা করুন।</div>';
+}
+
+function showStatus(msg, withRetry){
+  var existing = contentEl.querySelector(".status-banner");
+  if(existing) existing.remove();
+  var b = document.createElement("div");
+  b.className = "status-banner";
+  var span = document.createElement("span");
+  span.textContent = msg;
+  b.appendChild(span);
+  if(withRetry){
+    var btn = document.createElement("button");
+    btn.textContent = "আবার চেষ্টা করুন";
+    btn.addEventListener("click", function(){ switchTab(state.tab, true); });
+    b.appendChild(btn);
+  }
+  contentEl.insertBefore(b, contentEl.firstChild);
+}
+
+/* ---------------- bookmarks ---------------- */
+function isBookmarked(item){
+  return state.bookmarks.some(function(b){ return linkId(b.link) === linkId(item.link); });
+}
+function toggleBookmark(item){
+  if(isBookmarked(item)){
+    state.bookmarks = state.bookmarks.filter(function(b){ return linkId(b.link) !== linkId(item.link); });
+  } else {
+    state.bookmarks.unshift(item);
+  }
+  saveJSON("sk_bookmarks", state.bookmarks);
+}
+
+/* ---------------- tab switching ---------------- */
+function switchTab(key, force){
+  state.tab = key;
+  renderTabs();
+  var tab = TABS.filter(function(t){ return t.key === key; })[0];
+
+  if(tab.type === "saved"){
+    renderList(state.bookmarks);
+    return;
+  }
+
+  var banner = tab.type === "direct" ? ADFREE_NOTE : null;
+
+  var cached = state.items[key];
+  if(cached && !force){
+    if(key === "home") renderHome(cached); else renderList(cached, banner);
+  } else {
+    contentEl.innerHTML = skeletonHTML(6);
+    if(banner){
+      var info0 = document.createElement("div");
+      info0.className = "info-banner";
+      info0.textContent = banner;
+      contentEl.insertBefore(info0, contentEl.firstChild);
+    }
+  }
+
+  loadTab(key, force).then(function(res){
+    if(state.tab !== key) return;
+    if(key === "home") renderHome(res.items); else renderList(res.items, banner);
+    if(res.offline) showStatus("📡 অফলাইন — সর্বশেষ সংরক্ষিত খবর দেখানো হচ্ছে", true);
+  }).catch(function(){
+    if(state.tab !== key) return;
+    if(!cached){
+      contentEl.innerHTML = '<div class="empty"><span class="big">⚠️</span>খবর আনা যায়নি।<br>ইন্টারনেট সংযোগ পরীক্ষা করুন।</div>';
+      showStatus("লোড ব্যর্থ হয়েছে", true);
+    }
+  });
+}
+
+/* ---------------- ticker ---------------- */
+var tickerTrack = document.getElementById("tickerTrack");
+var TICKER_PX_PER_SEC = 32; // comfortable reading speed
+function renderTicker(items){
+  if(!items || !items.length) return;
+  var top = items.slice(0, 14);
+  tickerTrack.innerHTML = "";
+  tickerTrack.style.animation = "none";
+  top.concat(top).forEach(function(it){ // duplicate for seamless loop
+    var span = document.createElement("span");
+    span.className = "ticker-item";
+    span.textContent = it.title;
+    span.style.cursor = "pointer";
+    span.addEventListener("click", function(){ openReader(it); });
+    tickerTrack.appendChild(span);
+  });
+  // size the animation duration to the actual content width, so it never races by
+  requestAnimationFrame(function(){
+    var fullWidth = tickerTrack.scrollWidth / 2; // one set (before the duplicate)
+    var duration = Math.max(40, Math.round(fullWidth / TICKER_PX_PER_SEC));
+    tickerTrack.style.animation = "scroll-left " + duration + "s linear infinite";
+  });
+}
+
+function loadTicker(force){
+  loadPool(force).then(function(merged){
+    if(merged.length){
+      renderTicker(merged);
+      checkBreaking(merged);
+    }
+  }).catch(function(){});
+}
+
+/* ---------------- breaking alert ---------------- */
+var toastEl = document.getElementById("toast");
+var toastMsg = document.getElementById("toastMsg");
+document.getElementById("toastRefresh").addEventListener("click", function(){
+  toastEl.classList.remove("show");
+  switchTab(state.tab, true);
+  loadTicker();
+});
+function checkBreaking(items){
+  if(!items.length) return;
+  var topLink = linkId(items[0].link);
+  if(state.lastTopLink && topLink !== state.lastTopLink){
+    toastMsg.textContent = "🔴 নতুন খবর এসেছে: " + (items[0].title.length > 38 ? items[0].title.slice(0,38) + "…" : items[0].title);
+    toastEl.classList.add("show");
+    if(window.Notification && Notification.permission === "granted"){
+      try{ new Notification("SK News ব্রেকিং", {body: items[0].title}); }catch(e){}
+    }
+  }
+  state.lastTopLink = topLink;
+  localStorage.setItem("sk_last_top", topLink);
+}
+
+/* ---------------- reader ---------------- */
+var overlay = document.getElementById("readerOverlay");
+var readerPanel = document.getElementById("readerPanel");
+function openReader(item){
+  readerPanel.innerHTML = "";
+
+  var head = document.createElement("div");
+  head.className = "reader-head";
+  var tools = document.createElement("div");
+  tools.className = "reader-head-tools";
+  var bk = document.createElement("button");
+  bk.className = "icon-btn" + (isBookmarked(item) ? " active" : "");
+  bk.textContent = isBookmarked(item) ? "★" : "☆";
+  bk.addEventListener("click", function(){
+    toggleBookmark(item);
+    bk.classList.toggle("active");
+    bk.textContent = isBookmarked(item) ? "★" : "☆";
+  });
+  var minus = document.createElement("button");
+  minus.className = "icon-btn"; minus.textContent = "A−";
+  minus.style.fontSize = "13px";
+  minus.addEventListener("click", function(){ adjustFont(-0.1); });
+  var plus = document.createElement("button");
+  plus.className = "icon-btn"; plus.textContent = "A+";
+  plus.style.fontSize = "13px";
+  plus.addEventListener("click", function(){ adjustFont(0.1); });
+  var close = document.createElement("button");
+  close.className = "icon-btn"; close.textContent = "✕";
+  close.addEventListener("click", closeReader);
+  tools.appendChild(bk); tools.appendChild(minus); tools.appendChild(plus);
+  head.appendChild(document.createTextNode(""));
+  head.appendChild(tools);
+  head.appendChild(close);
+  readerPanel.appendChild(head);
+
+  var body = document.createElement("div");
+  body.className = "reader-body";
+
+  var cat = document.createElement("div");
+  cat.className = "cat";
+  cat.textContent = item.source || "SK News";
+  body.appendChild(cat);
+
+  var h1 = document.createElement("h1");
+  h1.textContent = item.title;
+  body.appendChild(h1);
+
+  var meta = document.createElement("div");
+  meta.className = "reader-meta";
+  if(item.pubDate){ var t = document.createElement("span"); t.textContent = relTime(item.pubDate); meta.appendChild(t); }
+  body.appendChild(meta);
+
+  if(item.desc){
+    var lead = document.createElement("p");
+    lead.style.fontWeight = "600";
+    lead.textContent = item.desc;
+    body.appendChild(lead);
+  }
+
+  if(item.direct){
+    var note = document.createElement("div");
+    note.className = "read-note";
+    note.textContent = "পূর্ণ খবরটি নিচে এই অ্যাপেই — কোনো ছবি, বিজ্ঞাপন বা বাড়তি লিঙ্ক ছাড়া";
+    body.appendChild(note);
+
+    var textWrap = document.createElement("div");
+    textWrap.className = "article-text";
+    var skel = document.createElement("div");
+    skel.className = "text-skel";
+    skel.innerHTML = '<div class="skel-line w2"></div><div class="skel-line w3"></div><div class="skel-line w2"></div>';
+    textWrap.appendChild(skel);
+    body.appendChild(textWrap);
+
+    timeout(fetchRaw(item.link), ARTICLE_FETCH_TIMEOUT).then(function(md){
+      var text = parseArticleText(md, item.title);
+      skel.remove();
+      if(text){
+        text.split(/\n{2,}/).forEach(function(para){
+          var pEl = document.createElement("p");
+          pEl.textContent = para;
+          textWrap.appendChild(pEl);
+        });
+      }
+    }).catch(function(){
+      skel.remove();
+      var fallback = document.createElement("p");
+      fallback.className = "read-note";
+      fallback.style.fontSize = "13px";
+      fallback.textContent = "পূর্ণ লেখা আনতে দেরি হচ্ছে, আবার চেষ্টা করুন।";
+      textWrap.appendChild(fallback);
+      if(isSafeHttpsLink(item.link)){
+        var retry = document.createElement("a");
+        retry.className = "reader-cta";
+        retry.href = "#";
+        retry.textContent = "আবার চেষ্টা করুন";
+        retry.addEventListener("click", function(ev){ ev.preventDefault(); openReader(item); });
+        textWrap.appendChild(retry);
+      }
+    });
+  } else if(isSafeHttpsLink(item.link)){
+    var note2 = document.createElement("div");
+    note2.className = "read-note";
+    note2.textContent = "এটি একাধিক পত্রিকার কভারেজ থেকে একত্র করা — পূর্ণ প্রতিবেদনের জন্য মূল সাইটে যেতে হবে";
+    body.appendChild(note2);
+    var a2 = document.createElement("a");
+    a2.className = "reader-cta";
+    a2.href = item.link; a2.target = "_blank"; a2.rel = "noopener noreferrer";
+    a2.textContent = "সম্পূর্ণ খবর পড়ুন ↗";
+    body.appendChild(a2);
+  }
+
+  if(item.related && item.related.length){
+    var rb = document.createElement("div");
+    rb.className = "related-box";
+    var h4 = document.createElement("h4");
+    h4.textContent = "একই খবর অন্যান্য সূত্রে";
+    rb.appendChild(h4);
+    item.related.forEach(function(r){
+      if(!isSafeHttpsLink(r.link)) return;
+      var a = document.createElement("a");
+      a.className = "related-chip";
+      a.href = r.link; a.target = "_blank"; a.rel = "noopener noreferrer";
+      var srcSpan = document.createElement("span");
+      srcSpan.className = "rc-src";
+      srcSpan.textContent = r.source || "সূত্র";
+      a.appendChild(srcSpan);
+      a.appendChild(document.createTextNode(r.title));
+      rb.appendChild(a);
+    });
+    body.appendChild(rb);
+  }
+
+  readerPanel.appendChild(body);
+  overlay.classList.add("open");
+}
+function closeReader(){ overlay.classList.remove("open"); }
+overlay.addEventListener("click", function(e){ if(e.target === overlay) closeReader(); });
+
+/* ---------------- font size ---------------- */
+function adjustFont(delta){
+  state.fontScale = Math.min(1.6, Math.max(0.85, +(state.fontScale + delta).toFixed(2)));
+  document.documentElement.style.setProperty("--scale", state.fontScale);
+  localStorage.setItem("sk_font", state.fontScale);
+}
+document.getElementById("fsMinus").addEventListener("click", function(){ adjustFont(-0.1); });
+document.getElementById("fsPlus").addEventListener("click", function(){ adjustFont(0.1); });
+document.getElementById("btnFont").addEventListener("click", function(){
+  document.getElementById("fontpanel").classList.toggle("open");
+});
+
+/* ---------------- theme ---------------- */
+function applyTheme(){
+  if(state.theme) document.documentElement.setAttribute("data-theme", state.theme);
+  else document.documentElement.removeAttribute("data-theme");
+  document.getElementById("btnTheme").textContent = state.theme === "dark" ? "☀️" : "🌙";
+}
+document.getElementById("btnTheme").addEventListener("click", function(){
+  var mql = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  if(!state.theme) state.theme = mql ? "light" : "dark";
+  else state.theme = state.theme === "dark" ? "light" : "dark";
+  localStorage.setItem("sk_theme", state.theme);
+  applyTheme();
+});
+
+/* ---------------- search ---------------- */
+document.getElementById("btnSearch").addEventListener("click", function(){
+  var sb = document.getElementById("searchbar");
+  sb.classList.toggle("open");
+  if(sb.classList.contains("open")) document.getElementById("searchInput").focus();
+});
+document.getElementById("searchbar").addEventListener("submit", function(e){
+  e.preventDefault();
+  var q = document.getElementById("searchInput").value.trim();
+  if(!q) return;
+  contentEl.innerHTML = skeletonHTML(5);
+  state.tab = "__search__";
+  renderTabs();
+  fetchGoogle(q).then(dedup).then(function(items){
+    var title = document.createElement("div");
+    title.className = "section-title";
+    title.textContent = '"' + q + '" এর ফলাফল';
+    contentEl.innerHTML = "";
+    contentEl.appendChild(title);
+    if(!items.length){ contentEl.innerHTML += emptyHTML(); return; }
+    items.forEach(function(item, i){ contentEl.appendChild(makeArticleEl(item, i)); });
+  }).catch(function(){
+    contentEl.innerHTML = '<div class="empty"><span class="big">⚠️</span>খুঁজতে সমস্যা হয়েছে।</div>';
+  });
+});
+
+/* ---------------- breaking-alert permission ---------------- */
+document.getElementById("alertToggle").addEventListener("change", function(e){
+  if(e.target.checked && window.Notification && Notification.permission === "default"){
+    Notification.requestPermission();
+  }
+});
+
+/* ---------------- init ---------------- */
+document.documentElement.style.setProperty("--scale", state.fontScale);
+applyTheme();
+renderTabs();
+switchTab("home");
+loadTicker();
+setTimeout(function(){
+  var splash = document.getElementById("splash");
+  if(splash) splash.classList.add("hide");
+}, 1300);
+// no service worker: avoids ever serving a stale cached version during active development
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.getRegistrations().then(function(regs){
+    regs.forEach(function(r){ r.unregister(); });
+  }).catch(function(){});
+}
+setInterval(function(){
+  var tab = TABS.filter(function(t){ return t.key === state.tab; })[0];
+  loadPool(true).then(function(merged){
+    if(merged.length){ renderTicker(merged); checkBreaking(merged); }
+    if(tab && tab.key === "home" && state.tab === "home"){
+      state.items.home = merged; writeCache("home", merged); renderHome(merged);
+    }
+  }).catch(function(){});
+  if(tab && tab.type !== "saved" && tab.key !== "home") loadTab(state.tab, true).then(function(res){
+    if(state.tab !== tab.key) return;
+    renderList(res.items);
+  }).catch(function(){});
+}, REFRESH_MS);
+
+})();
+</script>
+</body>
+</html>
